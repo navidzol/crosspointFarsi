@@ -143,6 +143,7 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fo
     words.erase(words.begin(), words.begin() + consumed);
     wordStyles.erase(wordStyles.begin(), wordStyles.begin() + consumed);
     wordContinues.erase(wordContinues.begin(), wordContinues.begin() + consumed);
+    wordIsRtl.erase(wordIsRtl.begin(), wordIsRtl.begin() + consumed);
   }
 }
 
@@ -448,6 +449,8 @@ bool ParsedText::hyphenateWordAtIndex(const size_t wordIndex, const int availabl
   // line, while "kilometer" moves to the next line.
   // wordContinues[wordIndex] is intentionally left unchanged — the prefix keeps its original attachment.
   wordContinues.insert(wordContinues.begin() + wordIndex + 1, false);
+  // Both halves inherit the same directionality as the original word.
+  wordIsRtl.insert(wordIsRtl.begin() + wordIndex + 1, wordIsRtl[wordIndex]);
 
   // Update cached widths to reflect the new prefix/remainder pairing.
   wordWidths[wordIndex] = static_cast<uint16_t>(chosenWidth);
@@ -514,9 +517,9 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
   for (size_t i = 0; i < lineWordCount; i++) visualOrder[i] = i;
 
   if (blockStyle.isRtl && lineWordCount > 1) {
-    // Reverse all words (RTL base direction)
-    std::reverse(visualOrder.begin(), visualOrder.end());
-    // Un-reverse consecutive LTR runs so they read left-to-right
+    // RTL base direction: words are placed right-to-left in logical order.
+    // Only embedded LTR runs need reversing so they read left-to-right
+    // when placed in the right-to-left flow.
     size_t i = 0;
     while (i < lineWordCount) {
       if (!wordIsRtl[lastBreakAt + visualOrder[i]]) {
@@ -544,8 +547,8 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
             ? (isLastLine ? CssTextAlign::Right : blockStyle.alignment)
             : blockStyle.alignment;
 
-    // Start x at right edge minus indent
-    auto xpos = static_cast<int16_t>(effectivePageWidth - firstLineIndent);
+    // Start x at right edge of effective area (indent already subtracted from effectivePageWidth)
+    auto xpos = static_cast<int16_t>(effectivePageWidth);
     if (effectiveAlign == CssTextAlign::Left) {
       // For RTL, "Left" alignment means left-align (unusual) - push words to left
       xpos = static_cast<int16_t>(lineWordWidthSum + totalNaturalGaps);
@@ -563,11 +566,22 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
 
       if (vi + 1 < lineWordCount) {
         const size_t nextLogIdx = visualOrder[vi + 1];
-        int gap = renderer.getSpaceAdvance(fontId, lastCodepoint(words[lastBreakAt + logIdx]),
-                                           firstCodepoint(words[lastBreakAt + nextLogIdx]),
-                                           wordStyles[lastBreakAt + logIdx]);
-        if (blockStyle.alignment == CssTextAlign::Justify && !isLastLine) {
-          gap += justifyExtra;
+        // Check if next visual word is a continuation (attached, no space)
+        // Continuation is a logical-order property; check logical adjacency.
+        const size_t minLog = std::min(logIdx, nextLogIdx);
+        const bool isContinuation = (nextLogIdx == logIdx + 1 && continuesVec[lastBreakAt + nextLogIdx]) ||
+                                    (logIdx == nextLogIdx + 1 && continuesVec[lastBreakAt + logIdx]);
+        int gap;
+        if (isContinuation) {
+          gap = renderer.getKerning(fontId, lastCodepoint(words[lastBreakAt + logIdx]),
+                                    firstCodepoint(words[lastBreakAt + nextLogIdx]), wordStyles[lastBreakAt + minLog]);
+        } else {
+          gap = renderer.getSpaceAdvance(fontId, lastCodepoint(words[lastBreakAt + logIdx]),
+                                         firstCodepoint(words[lastBreakAt + nextLogIdx]),
+                                         wordStyles[lastBreakAt + logIdx]);
+          if (blockStyle.alignment == CssTextAlign::Justify && !isLastLine) {
+            gap += justifyExtra;
+          }
         }
         xpos -= gap;
       }

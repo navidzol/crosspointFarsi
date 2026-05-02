@@ -311,29 +311,85 @@ std::string shape(const std::string& input) {
     }
   }
 
-  // Reverse to visual order for RTL rendering
-  // Only reverse Arabic runs, keep non-Arabic in place
-  // Strategy: identify contiguous Arabic+mark runs and reverse each
+  // Strip zero-width control characters (ZWNJ/ZWJ) — they've served their shaping
+  // purpose and have no glyph in the font.
+  std::vector<uint32_t> cleaned;
+  cleaned.reserve(shaped.size());
+  for (uint32_t cp : shaped) {
+    if (cp != 0x200C && cp != 0x200D) {
+      cleaned.push_back(cp);
+    }
+  }
+
+  // Reverse Arabic runs to visual order for LTR rendering.
+  // Combining marks must stay attached to their base character:
+  // group each base + following marks, then reverse the group order.
   std::string result;
-  result.reserve(input.size() + 16);  // Slight over-reserve for presentation forms
+  result.reserve(input.size() + 16);
 
   int runStart = -1;
-  for (int i = 0; i <= static_cast<int>(shaped.size()); i++) {
-    bool isArabicChar = (i < static_cast<int>(shaped.size())) &&
-                        (isArabic(shaped[i]) || isArabicMark(shaped[i]) || shaped[i] == 0x200C ||
-                         shaped[i] == 0x200D);
-    if (isArabicChar) {
+  for (int i = 0; i <= static_cast<int>(cleaned.size()); i++) {
+    bool inRun = (i < static_cast<int>(cleaned.size())) &&
+                 (isArabic(cleaned[i]) || isArabicMark(cleaned[i]));
+    if (inRun) {
       if (runStart < 0) runStart = i;
     } else {
       if (runStart >= 0) {
-        // Reverse the Arabic run
-        for (int j = i - 1; j >= runStart; j--) {
-          appendUtf8(result, shaped[j]);
+        // Build groups of (base + following marks) within this Arabic run
+        struct CharGroup {
+          int start;
+          int end;  // exclusive
+        };
+        std::vector<CharGroup> groups;
+        groups.reserve(i - runStart);
+        int g = runStart;
+        while (g < i) {
+          int gStart = g;
+          g++;  // skip base character
+          // Collect following combining marks
+          while (g < i && isArabicMark(cleaned[g])) g++;
+          groups.push_back({gStart, g});
+        }
+        // Emit groups in reverse order (each group internally preserved)
+        for (int gi = static_cast<int>(groups.size()) - 1; gi >= 0; gi--) {
+          for (int j = groups[gi].start; j < groups[gi].end; j++) {
+            appendUtf8(result, cleaned[j]);
+          }
         }
         runStart = -1;
       }
-      if (i < static_cast<int>(shaped.size())) {
-        appendUtf8(result, shaped[i]);
+      if (i < static_cast<int>(cleaned.size())) {
+        // Apply BiDi mirroring for paired punctuation
+        uint32_t ch = cleaned[i];
+        switch (ch) {
+          case '(':
+            ch = ')';
+            break;
+          case ')':
+            ch = '(';
+            break;
+          case '[':
+            ch = ']';
+            break;
+          case ']':
+            ch = '[';
+            break;
+          case '{':
+            ch = '}';
+            break;
+          case '}':
+            ch = '{';
+            break;
+          case '<':
+            ch = '>';
+            break;
+          case '>':
+            ch = '<';
+            break;
+          default:
+            break;
+        }
+        appendUtf8(result, ch);
       }
     }
   }
