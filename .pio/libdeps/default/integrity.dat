@@ -1,0 +1,9 @@
+SDCardManager=symlink://open-x4-sdk/libs/hardware/SDCardManager
+bitbank2/JPEGDEC @ ^1.8.0
+links2004/WebSockets @ 2.7.3
+bitbank2/PNGdec @ ^1.0.0
+bblanchon/ArduinoJson @ 7.4.2
+EInkDisplay=symlink://open-x4-sdk/libs/display/EInkDisplay
+BatteryMonitor=symlink://open-x4-sdk/libs/hardware/BatteryMonitor
+ricmoo/QRCode @ 0.0.1
+InputManager=symlink://open-x4-sdk/libs/hardware/InputManager

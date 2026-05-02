@@ -1,0 +1,31 @@
+.pio/build/gh_release/FrameworkArduino/WMath.cpp.o: \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/WMath.cpp \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_system/include/esp_system.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_err.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/newlib/platform_include/stdio.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_compiler.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_attr.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_bit_defs.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_idf_version.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/esp32-hal-log.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_timer/include/esp_timer.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_hw_support/include/esp_etm.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_rom/esp32c3/include/esp32c3/rom/ets_sys.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_rom/include/esp_rom_sys.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/soc/esp32c3/include/soc/reset_reasons.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/soc/esp32c3/include/soc/soc_caps.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_config.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_level.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_assert.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_color.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_buffer.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_timestamp.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_write.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_format.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_args.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_macros.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_assert.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_log_attr.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/log/include/esp_private/log_attr.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_hw_support/include/esp_random.h

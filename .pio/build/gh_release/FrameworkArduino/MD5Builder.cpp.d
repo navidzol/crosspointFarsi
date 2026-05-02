@@ -1,0 +1,19 @@
+.pio/build/gh_release/FrameworkArduino/MD5Builder.cpp.o: \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/MD5Builder.cpp \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/HEXBuilder.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/WString.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/pgmspace.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/Stream.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/Print.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/newlib/platform_include/stdio.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/WString.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/Printable.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/MD5Builder.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_system/include/esp_system.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_err.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_compiler.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_attr.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_bit_defs.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_common/include/esp_idf_version.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32-libs/esp32c3/include/esp_rom/include/esp_rom_md5.h \
+ /home/navidz/.platformio/packages/framework-arduinoespressif32/cores/esp32/HashBuilder.h

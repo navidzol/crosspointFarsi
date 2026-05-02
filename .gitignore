@@ -1,0 +1,12 @@
+# AI / Claude
+.claude/
+CLAUDE.md
+
+# Local env / editor
+.env
+.vscode/
+.idea/
+
+# Logs & temp
+*.log
+tmp/
