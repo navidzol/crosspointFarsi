@@ -27,6 +27,17 @@ inline bool isArabicMark(uint32_t cp) {
          (cp >= 0x06D6 && cp <= 0x06ED);
 }
 
+/// Returns true if the codepoint is an Arabic/Persian LETTER (not digit or punctuation).
+/// Used for visual-order reversal: digits and punctuation must not be reversed.
+inline bool isArabicLetter(uint32_t cp) {
+  if (!isArabic(cp)) return false;
+  // Exclude Arabic-Indic digits (U+0660-0669) and Extended/Persian digits (U+06F0-06F9)
+  if ((cp >= 0x0660 && cp <= 0x0669) || (cp >= 0x06F0 && cp <= 0x06F9)) return false;
+  // Exclude Arabic punctuation and formatting characters (U+0600-061F minus marks)
+  if (cp < 0x0620 && !isArabicMark(cp)) return false;
+  return true;
+}
+
 /**
  * Shape an Arabic/Persian text string.
  * Input: UTF-8 string in logical order (as stored in EPUB).

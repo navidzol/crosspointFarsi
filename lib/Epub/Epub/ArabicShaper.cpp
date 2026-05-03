@@ -23,17 +23,19 @@ enum JoinType : uint8_t {
 // clang-format off
 static constexpr uint8_t joinTypeTable[] = {
   // 0x0620-0x062F
-  D, U, R, R, D, D, D, D, D, R, D, D, D, D, D, R,
+  //          Hamz Amd  Ahz  Whz  Ahb  Yhz  Alef Ba   TaM  Ta   Tha  Jim  Hah  Kha  Dal
+  D, U, R, R, R, R, D, R, D, R, D, D, D, D, D, R,
   // 0x0630-0x063F
   R, R, R, D, D, D, D, D, D, D, D, U, U, U, U, U,
   // 0x0640-0x064F
-  C, D, D, D, D, D, D, D, D, T, T, T, T, T, T, T,
+  //Tatw Fa   Qaf  Kaf  Lam  Mim  Nun  Ha   Waw  AlMk Yeh  FatN DamN KasN Fat  Dam
+  C, D, D, D, D, D, D, D, R, D, D, T, T, T, T, T,
   // 0x0650-0x065F
   T, T, T, T, T, T, T, T, T, T, T, T, T, T, T, T,
   // 0x0660-0x066F
   U, U, U, U, U, U, U, U, U, U, U, U, U, U, D, D,
   // 0x0670-0x067F
-  T, R, R, R, U, R, D, D, D, D, D, D, D, R, D, D,
+  T, R, R, R, U, U, U, U, D, D, D, D, D, R, D, D,
   // 0x0680-0x068F
   D, D, D, D, D, D, D, D, R, R, R, R, R, R, R, R,
   // 0x0690-0x069F
@@ -312,85 +314,128 @@ std::string shape(const std::string& input) {
   }
 
   // Strip zero-width control characters (ZWNJ/ZWJ) — they've served their shaping
-  // purpose and have no glyph in the font.
+  // purpose and have no glyph in the font.  Also strip LRM/RLM directional marks.
   std::vector<uint32_t> cleaned;
   cleaned.reserve(shaped.size());
   for (uint32_t cp : shaped) {
-    if (cp != 0x200C && cp != 0x200D) {
+    if (cp != 0x200C && cp != 0x200D && cp != 0x200E && cp != 0x200F) {
       cleaned.push_back(cp);
     }
   }
 
-  // Reverse Arabic runs to visual order for LTR rendering.
-  // Combining marks must stay attached to their base character:
-  // group each base + following marks, then reverse the group order.
+  const int sz = static_cast<int>(cleaned.size());
+
+  // Build character groups: each group is (base + following combining marks).
+  // Groups are the atomic unit for reversal — marks always stay with their base.
+  struct CharGroup {
+    int start;
+    int end;  // exclusive
+  };
+  std::vector<CharGroup> groups;
+  groups.reserve(sz);
+  {
+    int g = 0;
+    while (g < sz) {
+      int gStart = g;
+      g++;
+      while (g < sz && isArabicMark(cleaned[g])) g++;
+      groups.push_back({gStart, g});
+    }
+  }
+
+  const int groupCount = static_cast<int>(groups.size());
+
+  // Classify each group as LTR or RTL.  LTR = Latin letters, ASCII digits,
+  // Arabic-Indic digits (0x0660-0x0669, 0x06F0-0x06F9).
+  // RTL = Arabic/Persian letters, Arabic punctuation embedded in Arabic context.
+  // Neutral = punctuation, symbols — inherits direction from surrounding context.
+  enum Dir : uint8_t { DIR_LTR, DIR_RTL, DIR_NEUTRAL };
+  std::vector<Dir> groupDir(groupCount);
+  for (int gi = 0; gi < groupCount; gi++) {
+    uint32_t cp = cleaned[groups[gi].start];
+    if (isArabicLetter(cp) || isArabicMark(cp)) {
+      groupDir[gi] = DIR_RTL;
+    } else if ((cp >= 0x0041 && cp <= 0x005A) || (cp >= 0x0061 && cp <= 0x007A) ||  // ASCII Latin
+               (cp >= 0x00C0 && cp <= 0x024F) ||                                     // Extended Latin
+               (cp >= 0x0030 && cp <= 0x0039) ||                                     // ASCII digits
+               (cp >= 0x0660 && cp <= 0x0669) ||                                     // Arabic-Indic digits
+               (cp >= 0x06F0 && cp <= 0x06F9) ||                                     // Extended digits
+               (cp >= 0x0400 && cp <= 0x04FF)) {                                     // Cyrillic
+      groupDir[gi] = DIR_LTR;
+    } else {
+      groupDir[gi] = DIR_NEUTRAL;
+    }
+  }
+
+  // Resolve neutrals: inherit direction from surrounding strong characters.
+  // In an RTL context (this function is only called for Arabic words),
+  // neutrals default to RTL.
+  for (int gi = 0; gi < groupCount; gi++) {
+    if (groupDir[gi] != DIR_NEUTRAL) continue;
+    // Look for adjacent strong direction
+    Dir prevStrong = DIR_RTL;  // default RTL context
+    for (int p = gi - 1; p >= 0; p--) {
+      if (groupDir[p] != DIR_NEUTRAL) {
+        prevStrong = groupDir[p];
+        break;
+      }
+    }
+    Dir nextStrong = DIR_RTL;  // default RTL context
+    for (int nx = gi + 1; nx < groupCount; nx++) {
+      if (groupDir[nx] != DIR_NEUTRAL) {
+        nextStrong = groupDir[nx];
+        break;
+      }
+    }
+    // If both neighbors agree, neutral takes that direction.
+    // Otherwise, RTL wins (we're in an Arabic word).
+    groupDir[gi] = (prevStrong == nextStrong) ? prevStrong : DIR_RTL;
+  }
+
+  // Reverse the entire word at the group level (RTL base direction),
+  // then un-reverse consecutive LTR group runs so digits/Latin stay in order.
+  std::vector<int> visualGroupOrder(groupCount);
+  for (int i = 0; i < groupCount; i++) visualGroupOrder[i] = i;
+  // Reverse all
+  std::reverse(visualGroupOrder.begin(), visualGroupOrder.end());
+  // Un-reverse LTR runs
+  {
+    int i = 0;
+    while (i < groupCount) {
+      if (groupDir[visualGroupOrder[i]] == DIR_LTR) {
+        int runStart = i;
+        while (i < groupCount && groupDir[visualGroupOrder[i]] == DIR_LTR) i++;
+        if (i - runStart > 1) {
+          std::reverse(visualGroupOrder.begin() + runStart, visualGroupOrder.begin() + i);
+        }
+      } else {
+        i++;
+      }
+    }
+  }
+
+  // Emit in visual order, applying BiDi bracket mirroring for RTL groups
   std::string result;
   result.reserve(input.size() + 16);
-
-  int runStart = -1;
-  for (int i = 0; i <= static_cast<int>(cleaned.size()); i++) {
-    bool inRun = (i < static_cast<int>(cleaned.size())) &&
-                 (isArabic(cleaned[i]) || isArabicMark(cleaned[i]));
-    if (inRun) {
-      if (runStart < 0) runStart = i;
-    } else {
-      if (runStart >= 0) {
-        // Build groups of (base + following marks) within this Arabic run
-        struct CharGroup {
-          int start;
-          int end;  // exclusive
-        };
-        std::vector<CharGroup> groups;
-        groups.reserve(i - runStart);
-        int g = runStart;
-        while (g < i) {
-          int gStart = g;
-          g++;  // skip base character
-          // Collect following combining marks
-          while (g < i && isArabicMark(cleaned[g])) g++;
-          groups.push_back({gStart, g});
-        }
-        // Emit groups in reverse order (each group internally preserved)
-        for (int gi = static_cast<int>(groups.size()) - 1; gi >= 0; gi--) {
-          for (int j = groups[gi].start; j < groups[gi].end; j++) {
-            appendUtf8(result, cleaned[j]);
-          }
-        }
-        runStart = -1;
-      }
-      if (i < static_cast<int>(cleaned.size())) {
-        // Apply BiDi mirroring for paired punctuation
-        uint32_t ch = cleaned[i];
+  for (int vi = 0; vi < groupCount; vi++) {
+    int gi = visualGroupOrder[vi];
+    for (int j = groups[gi].start; j < groups[gi].end; j++) {
+      uint32_t ch = cleaned[j];
+      // Mirror paired punctuation in RTL groups
+      if (groupDir[gi] == DIR_RTL) {
         switch (ch) {
-          case '(':
-            ch = ')';
-            break;
-          case ')':
-            ch = '(';
-            break;
-          case '[':
-            ch = ']';
-            break;
-          case ']':
-            ch = '[';
-            break;
-          case '{':
-            ch = '}';
-            break;
-          case '}':
-            ch = '{';
-            break;
-          case '<':
-            ch = '>';
-            break;
-          case '>':
-            ch = '<';
-            break;
-          default:
-            break;
+          case '(':  ch = ')'; break;
+          case ')':  ch = '('; break;
+          case '[':  ch = ']'; break;
+          case ']':  ch = '['; break;
+          case '{':  ch = '}'; break;
+          case '}':  ch = '{'; break;
+          case 0x00AB: ch = 0x00BB; break;  // « → »
+          case 0x00BB: ch = 0x00AB; break;  // » → «
+          default: break;
         }
-        appendUtf8(result, ch);
       }
+      appendUtf8(result, ch);
     }
   }
 
